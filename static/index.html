@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortfolioIQ · Monte Carlo Stock Simulator</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root{--bg:#000;--panel:#0b0b0b;--panel2:#141414;--line:#2e2e2e;--txt:#e8e8e8;--mut:#8f8f8f;--acc:#fb8b1e;--acc2:#00d1ff;--good:#00e676;--bad:#ff3b30}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.4 "IBM Plex Mono",Consolas,Menlo,"Courier New",monospace}
+header{display:flex;align-items:center;gap:14px;padding:6px 14px;background:var(--acc);color:#000}
+.logo{background:#000;color:var(--acc);font-weight:800;padding:2px 8px;letter-spacing:1px}
+header .ttl{font-weight:800;letter-spacing:1px}header .ttl span{font-weight:500;margin-left:10px;opacity:.75}#clock{margin-left:auto;font-weight:700}
+.tape{background:#050505;border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;height:26px}
+#tapein{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}.tape:hover #tapein{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(-100%)}}
+.tk{display:inline-block;margin-right:34px;line-height:26px}.tk b{color:var(--acc)}.up{color:var(--good)}.dn{color:var(--bad)}
+.app{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 58px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:8px;overflow:auto;max-height:calc(100vh - 58px);position:sticky;top:0}
+main{padding:10px 12px;min-width:0}
+details{border:1px solid var(--line);margin-bottom:8px;background:var(--panel)}
+summary{cursor:pointer;padding:5px 8px;font-weight:700;background:#1c1c1c;color:var(--acc);text-transform:uppercase;letter-spacing:.5px;font-size:11px}
+.sec{padding:8px;display:grid;gap:7px}
+label.f{display:grid;gap:2px;font-size:10px;color:var(--mut);text-transform:uppercase}label.ck{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--txt)}
+input,select{background:#000;border:1px solid #444;color:#ffd27a;padding:5px 7px;font:inherit;width:100%;border-radius:0}
+input[type=checkbox]{width:auto;accent-color:var(--acc)}input:focus,select:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);padding:10px;margin-bottom:10px}
+.card h3{margin:-10px -10px 10px;padding:4px 10px;font-size:11px;background:#1c1c1c;color:var(--acc);text-transform:uppercase;letter-spacing:.5px}
+.search{position:relative}.search input{padding:10px 12px;font-size:14px;border:1px solid var(--acc);background:#000;color:var(--acc)}
+#dd{position:absolute;left:0;right:0;top:100%;background:#0c0c0c;border:1px solid var(--acc);z-index:20;max-height:320px;overflow:auto;display:none}
+#dd div{padding:7px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #1d1d1d}#dd div:hover{background:var(--acc);color:#000}#dd small{color:var(--mut)}#dd div:hover small{color:#000}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:#1a1204;border:1px solid var(--acc);color:var(--acc);padding:2px 4px 2px 9px;display:flex;gap:8px;align-items:center;font-weight:700}
+.chip button{border:0;background:var(--acc);color:#000;width:16px;height:16px;cursor:pointer;font-weight:800;line-height:14px}
+table{width:100%;border-collapse:collapse}th,td{padding:4px 8px;text-align:left;border-bottom:1px solid #1f1f1f}th{color:var(--acc);font-weight:600;font-size:10px;text-transform:uppercase}td input{padding:3px 6px;width:92px}
+.bar{display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+button.run{background:var(--good);color:#000;border:0;padding:9px 20px;font-weight:800;font:inherit;font-weight:800;cursor:pointer;letter-spacing:1px;text-transform:uppercase}
+button.run:disabled{opacity:.5}button.sec2{background:#1c1c1c;color:var(--acc);border:1px solid var(--acc);padding:7px 14px;cursor:pointer;font:inherit;font-weight:700;text-transform:uppercase}
+button.sec2:hover{background:var(--acc);color:#000}
+.prog{flex:1;min-width:160px;height:6px;background:#1c1c1c}.prog i{display:block;height:100%;width:0;background:var(--acc)}
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--acc);margin-bottom:10px}
+.tabs button{background:#1c1c1c;border:0;color:var(--mut);padding:6px 14px;cursor:pointer;font:inherit;font-weight:700;text-transform:uppercase}.tabs button b{color:var(--acc);margin-right:6px}
+.tabs button.on{background:var(--acc);color:#000}.tabs button.on b{color:#000}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-bottom:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);padding:7px 10px}
+.kpi span{color:var(--acc);font-size:10px;text-transform:uppercase}.kpi b{display:block;font-size:19px;color:#fff;margin:2px 0}.kpi small{color:var(--mut);font-size:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{color:var(--mut);font-size:11px}.err{color:var(--bad)}
+#ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:50}#ov div{background:#000;padding:18px 26px;border:1px solid var(--acc);color:var(--acc)}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;max-height:none}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><span class="logo">PIQ</span><div class="ttl">PORTFOLIOIQ<span>MONTE CARLO SIMULATION TERMINAL &lt;GO&gt;</span></div><div id="clock"></div></header><div class="tape"><div id="tapein">Loading market data…</div></div>
+<div class="app">
+<aside id="side"></aside>
+<main>
+  <div class="card">
+    <div class="search"><input id="q" placeholder="SEARCH SECURITY ▸  — e.g. Microsoft, NVDA, SPY" autocomplete="off"><div id="dd"></div></div>
+    <div class="chips" id="chips"></div>
+    <div class="note" id="dnote" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h3>Assumptions <span class="note">— prefilled from history; edit to apply forward-looking views</span></h3>
+    <div style="overflow-x:auto"><table><thead><tr><th>Ticker</th><th>Weight %</th><th>Expected return %</th><th>Volatility %</th><th>Hist. return</th><th>Hist. vol</th><th>Div. yield</th></tr></thead><tbody id="arows"></tbody></table></div>
+    <div id="corr" class="note" style="margin-top:10px"></div>
+  </div>
+  <div class="bar"><button class="run" id="run">▶ Run simulation</button><div class="prog"><i id="pbar"></i></div><span class="note" id="rt"></span></div>
+  <div class="tabs"><button class="on" data-t="t0"><b>F1</b>Simulation</button><button data-t="t1"><b>F2</b>Sensitivity</button><button data-t="t2"><b>F3</b>Calibration</button></div>
+  <section id="t0"><div class="note">Configure assumptions and press Run.</div></section>
+  <section id="t1" style="display:none">
+    <div class="bar"><select id="smetric" style="max-width:260px"></select><button class="sec2" id="srun">Run sensitivity (5,000 paths, same seed)</button></div><div id="tornado"></div>
+  </section>
+  <section id="t2" style="display:none">
+    <div class="bar"><label class="f" style="width:220px">Rolling window (years)<input type="number" id="cwin" value="1" min="0.25" step="0.25"></label><button class="sec2" id="crun">Run calibration check</button></div>
+    <div id="calib"></div>
+  </section>
+</main></div>
+<div id="ov"><div id="ovt">Loading…</div></div>
+
+<script>
+/* ═══════════════ Simulation engine (runs in a Web Worker) ═══════════════ */
+function workerMain(){
+  onmessage = e => {
+    const r = simulate(e.data.cfg, e.data.n, e.data.seed, p => postMessage({progress:p}));
+    postMessage({res:r}, [r.paths.buffer, r.terminal.buffer, r.maxdd.buffer, r.vol.buffer, r.peak.buffer, r.trough.buffer]);
+  };
+  const mulberry = a => () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  function chol(C){const n=C.length,L=Array.from({length:n},()=>new Array(n).fill(0));
+    for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=C[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];
+      if(i===j){if(s<=1e-12)return null;L[i][i]=Math.sqrt(s);}else L[i][j]=s/L[j][j];}return L;}
+  function safeChol(C){let M=C,a=0;for(let i=0;i<40;i++){const L=chol(M);if(L)return L;a+=0.03;M=C.map((r,i)=>r.map((x,j)=>i===j?1:x*(1-a)));}
+    return chol(C.map((r,i)=>r.map((x,j)=>+(i===j))));}
+  function shiftCorr(C,s){return C.map((r,i)=>r.map((c,j)=>i===j?1:(s>=0?c+s*(1-c):c*(1+s))));}
+  function simulate(cfg,P,seed,prog){
+    const rnd=mulberry(seed);let spare=null;
+    const randn=()=>{if(spare!==null){const s=spare;spare=null;return s;}let u=0;while(!u)u=rnd();const v=rnd(),m=Math.sqrt(-2*Math.log(u));spare=m*Math.sin(6.283185307*v);return m*Math.cos(6.283185307*v);};
+    const gamma=k=>{const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=randn();v=1+c*x;}while(v<=0);v=v*v*v;if(Math.log(rnd())<0.5*x*x+d-d*v+d*Math.log(v))return d*v;}};
+    const tdraw=df=>randn()/Math.sqrt(2*gamma(df/2)/df)*Math.sqrt((df-2)/df);
+    const poisson=l=>{const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rnd();}while(p>L);return k-1;};
+    const A=cfg.mu.length,spy=cfg.spy,dt=1/spy,n=Math.max(1,Math.round(cfg.years*spy)),sq=Math.sqrt(dt);
+    const mu=cfg.flat?cfg.mu.map(()=>0):cfg.mu,sig=cfg.sig.map(s=>s*cfg.volMult);
+    const L=safeChol(shiftCorr(cfg.corr,cfg.corrShift)),w=cfg.w,init=cfg.init,infl=cfg.infl;
+    const cost=(cfg.fee+cfg.slip)/1e4;
+    let reb=0;if(cfg.rebal==='Every step')reb=1;else if(cfg.rebal!=='Never')reb=Math.max(1,Math.round(spy/12*({Monthly:1,Quarterly:3,Annually:12})[cfg.rebal]));
+    // bootstrap: whiten standardised historical rows so correlation comes only from L
+    let Hw=null;
+    if(cfg.dist==='Bootstrap'){const Lh=safeChol(cfg.corrStep);Hw=cfg.Hs.map(h=>{const z=new Array(A);for(let i=0;i<A;i++){let s=h[i];for(let j=0;j<i;j++)s-=Lh[i][j]*z[j];z[i]=s/Lh[i][i];}return z;});}
+    // deterministic flow / deflator schedules
+    const cf=new Float64Array(n+1),df=new Float64Array(n+1);let invNom=init,invReal=init;
+    for(let t=1;t<=n;t++){cf[t]=cfg.contrib*dt*(cfg.indexFlows?Math.pow(1+infl,t*dt):1);df[t]=cfg.real?Math.pow(1+infl,-t*dt):1;invNom+=cf[t];invReal+=cf[t]*df[t];}
+    const cps=[...new Set(Array.from({length:Math.min(n,120)+1},(_,i)=>Math.round(i*n/Math.min(n,120))))],ncp=cps.length;
+    const store=new Float32Array(P*ncp),terminal=new Float64Array(P),maxdd=new Float64Array(P),vol=new Float64Array(P),peakA=new Float64Array(P),troughA=new Float64Array(P);
+    const piT=cfg.regIn/(cfg.regIn+cfg.regOut),pUp=1-Math.exp(-cfg.regIn*dt),pDn=1-Math.exp(-cfg.regOut*dt);
+    const jcomp=cfg.jLam*(Math.exp(cfg.jMu+0.5*cfg.jSd**2)-1)*dt,taxF=1-cfg.taxDrag*dt;
+    const V=new Float64Array(A),z=new Float64Array(A),eps=new Float64Array(A);
+    for(let p=0;p<P;p++){
+      let tot=0;for(let a=0;a<A;a++){V[a]=w[a]*init*(1+cfg.shock);tot+=V[a];}
+      let peak=tot,trough=tot,dd=0,s1=0,s2=0,turb=rnd()<piT,ci=1;store[p*ncp]=tot;
+      for(let t=1;t<=n;t++){
+        if(cfg.dist==='Normal')for(let a=0;a<A;a++)z[a]=randn();
+        else if(cfg.dist==='Student-t')for(let a=0;a<A;a++)z[a]=tdraw(cfg.df);
+        else{const row=Hw[Math.floor(rnd()*Hw.length)];for(let a=0;a<A;a++)z[a]=row[a];}
+        for(let i=0;i<A;i++){let s=0;for(let j=0;j<=i;j++)s+=L[i][j]*z[j];eps[i]=s;}
+        const m=(cfg.regime&&turb)?cfg.regVm:1,N=cfg.jumps?poisson(cfg.jLam*dt):0,sN=Math.sqrt(N);
+        const prev=tot;let post=0;
+        for(let a=0;a<A;a++){
+          const se=sig[a]*m;let r=(mu[a]-0.5*se*se)*dt+se*sq*eps[a];
+          if(cfg.jumps)r+=N*cfg.jMu+(N?sN*cfg.jSd*randn():0)-jcomp;
+          V[a]*=Math.exp(r)*taxF;post+=V[a];
+        }
+        const ret=post/Math.max(prev,1e-12)-1;s1+=ret;s2+=ret*ret;
+        if(cfg.regime){const u=rnd();turb=turb?u>pDn:u<pUp;}
+        const c=cf[t];tot=post;
+        if(c>0){for(let a=0;a<A;a++)V[a]+=c*(1-cost)*w[a];tot=0;for(let a=0;a<A;a++)tot+=V[a];}
+        else if(c<0){const f=1-Math.min(-c,post)/Math.max(post,1e-12);tot=0;for(let a=0;a<A;a++){V[a]*=f;tot+=V[a];}}
+        if(reb&&t%reb===0){let turn=0;for(let a=0;a<A;a++)turn+=Math.abs(V[a]-tot*w[a]);const nt=Math.max(tot-turn*cost,0);for(let a=0;a<A;a++)V[a]=nt*w[a];tot=nt;}
+        const T=tot*df[t];if(T>peak)peak=T;if(T<trough)trough=T;const d=1-T/Math.max(peak,1e-12);if(d>dd)dd=d;
+        if(t===cps[ci]){store[p*ncp+ci]=T;ci++;}
+      }
+      const at=tot-cfg.cgTax*Math.max(tot-invNom,0);
+      terminal[p]=at*df[n];maxdd[p]=dd;peakA[p]=peak;troughA[p]=trough;
+      vol[p]=Math.sqrt(Math.max(s2/n-(s1/n)**2,0))*Math.sqrt(spy);
+      if(p%250===0)prog(p/P);
+    }
+    return {times:cps.map(c=>c/spy),ncp,P,paths:store,terminal,maxdd,vol,peak:peakA,trough:troughA,inv:invReal,start:init,n};
+  }
+}
+const workerURL=URL.createObjectURL(new Blob(['('+workerMain.toString()+')()'],{type:'text/javascript'}));
+function runSim(cfg,n,seed,onP){return new Promise((ok,no)=>{const w=new Worker(workerURL);
+  w.onmessage=e=>{if(e.data.progress!==undefined){onP&&onP(e.data.progress);}else{w.terminate();ok(e.data.res);}};
+  w.onerror=e=>{w.terminate();no(new Error(e.message));};w.postMessage({cfg,n,seed});});}
+
+/* ═══════════════ UI helpers ═══════════════ */
+const $=id=>document.getElementById(id);
+const FREQ={Daily:252,Weekly:52,Monthly:12};
+const PRESETS={'None':{},'Volatility spike (2× vol)':{volMult:2},'Market crash (−35% day one, 1.5× vol)':{shock:-.35,volMult:1.5},'Flat market (0% drift)':{flat:true},'Correlation breakdown (corr +0.6, 1.3× vol)':{corrShift:.6,volMult:1.3}};
+const SPEC=[
+ ['Horizon & steps',[['hzVal','Horizon','number',10],['hzUnit','Unit','select',['Years','Months','Days']],['freq','Step frequency','select',['Daily','Weekly','Monthly'],'Monthly'],['hist','History used (years)','select',[3,5,10,15,20],10]]],
+ ['Paths & reproducibility',[['paths','Paths','select',[1000,5000,10000,25000,50000,100000],10000],['seedOn','Fixed random seed','check',true],['seed','Seed','number',42]]],
+ ['Distribution & model',[['dist','Shocks','select',['Normal','Student-t','Bootstrap']],['df','Student-t degrees of freedom','number',5],['jumps','Jump-diffusion','check',false],['jLam','Jumps per year','number',1],['jMu','Mean log jump size','number',-0.08],['jSd','Jump size std','number',0.08],['regime','Regime-switching volatility','check',false],['regVm','Turbulent vol multiplier','number',2],['regIn','Calm→turbulent rate / yr','number',0.5],['regOut','Turbulent→calm rate / yr','number',2],['corrShift','Correlation shift (−0.9…0.9)','number',0]]],
+ ['Portfolio flows',[['init','Initial value ($)','number',100000],['contrib','Contribution / yr ($, negative = withdrawal)','number',0],['infl','Inflation % / yr','number',2.5],['indexFlows','Index flows to inflation','check',false],['real','Show real (inflation-adjusted) values','check',false],['reinvest','Reinvest dividends','check',true],['rebal','Rebalancing','select',['Never','Every step','Monthly','Quarterly','Annually'],'Annually']]],
+ ['Transaction costs & taxes',[['fee','Trading fee (bps)','number',5],['slip','Slippage (bps)','number',5],['taxDrag','Annual tax drag %','number',0],['cgTax','Capital-gains tax at end %','number',0]]],
+ ['Risk thresholds',[['conf','VaR / CVaR confidence %','number',95],['gain','Target gain %','number',50],['loss','Loss threshold %','number',20]]],
+ ['Stress preset',[['preset','Scenario','select',Object.keys(PRESETS)]]]];
+$('side').innerHTML=SPEC.map(([t,fs],i)=>`<details ${i<3?'open':''}><summary>${t}</summary><div class="sec">${fs.map(([id,lab,ty,v,d])=>{
+  if(ty==='check')return `<label class="ck"><input type="checkbox" id="${id}" ${v?'checked':''}>${lab}</label>`;
+  if(ty==='select')return `<label class="f">${lab}<select id="${id}">${v.map(o=>`<option ${o==(d??v[0])?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  return `<label class="f">${lab}<input type="number" id="${id}" value="${v}" step="any"></label>`;}).join('')}</div></details>`).join('');
+$('paths').value=10000;
+const g=id=>{const e=$(id);return e.type==='checkbox'?e.checked:e.type==='number'?parseFloat(e.value):e.value;};
+$('smetric').innerHTML=['Median terminal','CVaR','P(end below invested)','Median max drawdown','Median ann. vol'].map(x=>`<option>${x}</option>`).join('');
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['t0','t1','t2'].forEach(t=>$(t).style.display=t===b.dataset.t?'':'none');});
+const $$=n=>'$'+Math.round(n).toLocaleString(),pc=(x,d=1)=>(x*100).toFixed(d)+'%';
+const LAY=(o={})=>({paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#ffb347',family:'Consolas,Menlo,monospace',size:11},margin:{l:60,r:20,t:40,b:45},xaxis:{gridcolor:'#2a2a2a'},yaxis:{gridcolor:'#2a2a2a'},legend:{orientation:'h',y:-0.2},...o});
+const CFG={responsive:true,displaylogo:false};
+const overlay=(on,t)=>{$('ov').style.display=on?'grid':'none';if(t)$('ovt').textContent=t;};
+
+/* ═══════════════ Search & data ═══════════════ */
+let tickers=[],D=null,deb;
+$('q').oninput=()=>{clearTimeout(deb);const q=$('q').value.trim();if(!q){$('dd').style.display='none';return;}
+  deb=setTimeout(async()=>{try{const r=await (await fetch('/api/search?q='+encodeURIComponent(q))).json();
+    const rows=r.length?r:[{symbol:q.toUpperCase(),name:'Use as ticker',exch:''}];
+    $('dd').innerHTML=rows.map(x=>`<div data-s="${x.symbol}" data-n="${x.name}"><span><b>${x.symbol}</b> <small>${x.name}</small></span><small>${x.exch}</small></div>`).join('');
+    $('dd').style.display='block';}catch(e){$('dd').innerHTML='<div class="err">Search failed — is the server running?</div>';$('dd').style.display='block';}},300);};
+$('dd').onclick=e=>{const d=e.target.closest('[data-s]');if(!d)return;$('dd').style.display='none';$('q').value='';
+  if(!tickers.includes(d.dataset.s)){tickers.push(d.dataset.s);load();}};
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('dd').style.display='none';});
+$('hist').onchange=()=>load();
+function chips(){$('chips').innerHTML=tickers.map(t=>`<span class="chip">${t}<button data-r="${t}">×</button></span>`).join('');}
+$('chips').onclick=e=>{const t=e.target.dataset.r;if(t){tickers=tickers.filter(x=>x!==t);load();}};
+
+async function load(){
+  chips();if(!tickers.length){$('arows').innerHTML='';D=null;return;}
+  overlay(true,'Downloading from Yahoo Finance…');
+  try{
+    const r=await fetch(`/api/history?symbols=${tickers.join(',')}&years=${g('hist')}`),j=await r.json();
+    if(j.error)throw new Error(j.error);
+    if(j.dates.length<60)throw new Error('Not enough overlapping price history for this selection.');
+    const A=tickers.length,P=tickers.map(t=>j.prices[t]);
+    const lr=P.map(p=>p.slice(1).map((x,i)=>Math.log(x/p[i])));
+    const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));};
+    const sig=lr.map(a=>sd(a)*Math.sqrt(252)),mu=lr.map((a,i)=>mean(a)*252+0.5*sig[i]**2);
+    D={dates:j.dates,P,sig,mu,corr:corrM(lr),dy:tickers.map(t=>j.divYield[t]||0)};
+    $('dnote').textContent=`${j.dates.length.toLocaleString()} common trading days · ${j.dates[0]} → ${j.dates.at(-1)} · dividend-adjusted prices`;
+    $('arows').innerHTML=tickers.map((t,i)=>`<tr><td><b>${t}</b></td><td><input type="number" class="aw" value="${(100/A).toFixed(2)}"></td><td><input type="number" class="am" value="${(mu[i]*100).toFixed(2)}"></td><td><input type="number" class="as" value="${(sig[i]*100).toFixed(2)}"></td><td>${pc(mu[i])}</td><td>${pc(sig[i])}</td><td>${pc(D.dy[i],2)}</td></tr>`).join('');
+    $('corr').innerHTML=A>1?'Historical correlations: '+D.corr.flatMap((r,i)=>r.map((c,j)=>j>i?`${tickers[i]}/${tickers[j]} <b>${c.toFixed(2)}</b>`:null).filter(Boolean)).join(' · '):'';
+  }catch(e){alert(e.message);tickers.pop();chips();}
+  overlay(false);
+}
+function corrM(lr){const A=lr.length,m=lr.map(a=>a.reduce((s,x)=>s+x,0)/a.length),n=lr[0].length;
+  const c=lr.map((a,i)=>lr.map((b,j)=>{let s=0;for(let k=0;k<n;k++)s+=(a[k]-m[i])*(b[k]-m[j]);return s;}));
+  return c.map((r,i)=>r.map((x,j)=>x/Math.sqrt(c[i][i]*c[j][j])));}
+function stepRets(freq){ // log returns at the chosen step frequency (last price per week / month)
+  if(freq==='Daily')return D.P.map(p=>p.slice(1).map((x,i)=>Math.log(x/p[i])));
+  const key=d=>freq==='Monthly'?d.slice(0,7):Math.floor((Date.parse(d)/864e5+3)/7);
+  const idx=[];D.dates.forEach((d,i)=>{if(i===D.dates.length-1||key(D.dates[i+1])!==key(d))idx.push(i);});
+  return D.P.map(p=>idx.slice(1).map((k,i)=>Math.log(p[k]/p[idx[i]])));}
+
+/* ═══════════════ Build config ═══════════════ */
+function buildCfg(){
+  const num=cl=>[...document.querySelectorAll('.'+cl)].map(e=>parseFloat(e.value)||0);
+  let w=num('aw').map(x=>Math.max(x,0));const sw=w.reduce((a,b)=>a+b,0);if(sw<=0)throw new Error('Weights must sum to more than 0.');w=w.map(x=>x/sw);
+  const freq=g('freq'),years=g('hzVal')/{Years:1,Months:12,Days:252}[g('hzUnit')],P=PRESETS[g('preset')];
+  let mu=num('am').map(x=>x/100);if(!g('reinvest'))mu=mu.map((m,i)=>m-D.dy[i]);
+  let dist=g('dist'),H=stepRets(freq);
+  if(dist==='Bootstrap'&&H[0].length<30){alert('Too few observations at this frequency for bootstrap — falling back to Student-t.');dist='Student-t';}
+  const cfg={mu,sig:num('as').map(x=>x/100),corr:D.corr,w,spy:FREQ[freq],years,dist,df:Math.max(g('df'),3.01),
+    jumps:g('jumps'),jLam:g('jumps')?g('jLam'):0,jMu:g('jMu'),jSd:g('jSd'),regime:g('regime'),regVm:g('regVm'),regIn:g('regIn'),regOut:g('regOut'),
+    volMult:P.volMult||1,shock:P.shock||0,flat:!!P.flat,corrShift:Math.max(-.95,Math.min(.95,g('corrShift')+(P.corrShift||0))),
+    init:g('init'),contrib:g('contrib'),indexFlows:g('indexFlows'),infl:g('infl')/100,real:g('real'),rebal:g('rebal'),
+    fee:g('fee'),slip:g('slip'),taxDrag:g('taxDrag')/100,cgTax:g('cgTax')/100};
+  if(dist==='Bootstrap'){const m=H.map(a=>a.reduce((s,x)=>s+x,0)/a.length),s=H.map((a,i)=>Math.sqrt(a.reduce((q,x)=>q+(x-m[i])**2,0)/(a.length-1)));
+    cfg.Hs=H[0].map((_,k)=>H.map((a,i)=>(a[k]-m[i])/s[i]));cfg.corrStep=corrM(H);}
+  return cfg;}
+const seedV=()=>g('seedOn')?g('seed'):Math.floor(Math.random()*2**31);
+const riskV=()=>({conf:g('conf')/100,gain:g('gain')/100,loss:g('loss')/100});
+
+/* ═══════════════ Analytics ═══════════════ */
+const sorted=a=>Float64Array.from(a).sort();
+const qt=(s,p)=>s[Math.min(s.length-1,Math.max(0,Math.floor(p*s.length)))];
+const mean=a=>{let s=0;for(const x of a)s+=x;return s/a.length;};
+function headline(r,k){
+  const T=sorted(r.terminal),inv=r.inv,vw=qt(T,1-k.conf),tail=[...T].filter(x=>x<=vw),dds=sorted(r.maxdd),vd=qt(dds,k.conf);
+  const frac=(a,f)=>{let c=0;for(const x of a)if(f(x))c++;return c/a.length;};
+  return {T,vw,med:qt(T,.5),avg:mean(T),VaR:inv-vw,CVaR:inv-mean(tail),pBelow:frac(r.terminal,x=>x<inv),pGain:frac(r.terminal,x=>x>=inv*(1+k.gain)),pLoss:frac(r.terminal,x=>x<=inv*(1-k.loss)),
+    tGain:frac(r.peak,x=>x>=r.start*(1+k.gain)),tLoss:frac(r.trough,x=>x<=r.start*(1-k.loss)),ddMed:qt(dds,.5),ddVaR:vd,ddCVaR:mean([...dds].filter(x=>x>=vd)),volMed:qt(sorted(r.vol),.5)};}
+const kpi=(l,v,s='')=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+
+/* ═══════════════ Simulation tab ═══════════════ */
+let LAST=null;
+$('run').onclick=async()=>{
+  if(!D)return alert('Search for a stock and add it first.');
+  let cfg;try{cfg=buildCfg();}catch(e){return alert(e.message);}
+  const n=g('paths'),seed=seedV(),k=riskV();$('run').disabled=true;const t0=performance.now();
+  try{const r=await runSim(cfg,n,seed,p=>{$('pbar').style.width=(p*100)+'%';});
+    $('pbar').style.width='100%';$('rt').textContent=`${n.toLocaleString()} paths × ${r.n.toLocaleString()} steps in ${((performance.now()-t0)/1000).toFixed(1)}s`;
+    LAST={r,cfg,k};render();}catch(e){alert(e.message);}
+  $('run').disabled=false;};
+function render(){
+  const {r,cfg,k}=LAST,h=headline(r,k),c=(k.conf*100).toFixed(0);
+  $('t0').innerHTML=`<div class="kpis">
+    ${kpi('Median ending value',$$(h.med),'mean '+$$(h.avg))}${kpi('Total invested',$$(r.inv))}
+    ${kpi(`VaR ${c}%`,$$(h.VaR),'loss vs invested')}${kpi(`CVaR ${c}%`,$$(h.CVaR),'avg loss in worst tail')}
+    ${kpi('P(end < invested)',pc(h.pBelow))}${kpi(`P(end ≥ +${pc(k.gain,0)})`,pc(h.pGain),'touch at any time: '+pc(h.tGain))}
+    ${kpi(`P(end ≤ −${pc(k.loss,0)})`,pc(h.pLoss),'touch at any time: '+pc(h.tLoss))}${kpi('Median max drawdown',pc(h.ddMed))}
+    ${kpi(`Drawdown VaR / CVaR ${c}%`,pc(h.ddVaR,0)+' / '+pc(h.ddCVaR,0))}${kpi('Annualised vol (median)',pc(h.volMed))}</div>
+    <div class="card"><div class="bar" style="margin:0 0 8px"><select id="band" style="width:120px"><option>5–95%</option><option>1–99%</option></select>
+    <label class="ck"><input type="checkbox" id="spag"> overlay 25 sample paths</label><span class="note">${g('real')?'real':'nominal'} $ · "touch" probabilities are relative to starting value</span></div><div id="fan" style="height:450px"></div></div>
+    <div class="grid2"><div class="card"><div id="h1" style="height:320px"></div></div><div class="card"><div id="h2" style="height:320px"></div></div></div>
+    <div class="card"><h3>Ending value percentiles</h3><table><tr>${[1,5,25,50,75,95,99].map(p=>`<th>${p}%</th>`).join('')}</tr><tr>${[1,5,25,50,75,95,99].map(p=>`<td>${$$(qt(h.T,p/100))}</td>`).join('')}</tr></table></div>`;
+  const drawFan=()=>{
+    const [lo,hi]=$('band').value.startsWith('5')?[.05,.95]:[.01,.99],P=r.P,ncp=r.ncp,cols=[];
+    for(let j=0;j<ncp;j++){const a=new Float64Array(P);for(let p=0;p<P;p++)a[p]=r.paths[p*ncp+j];a.sort();cols.push([qt(a,lo),qt(a,.25),qt(a,.5),qt(a,.75),qt(a,hi)]);}
+    const y=i=>cols.map(c=>c[i]),x=r.times,tr=[];
+    const band=(u,l,col,nm)=>{tr.push({x,y:y(u),line:{width:0},showlegend:false,hoverinfo:'skip'});tr.push({x,y:y(l),fill:'tonexty',fillcolor:col,line:{width:0},name:nm});};
+    band(4,0,'rgba(251,139,30,.18)',$('band').value);band(3,1,'rgba(251,139,30,.38)','25–75%');
+    if($('spag').checked)for(let p=0;p<Math.min(25,P);p++)tr.push({x,y:Array.from(r.paths.subarray(p*ncp,(p+1)*ncp)),line:{width:.7,color:'rgba(150,160,190,.45)'},showlegend:false,hoverinfo:'skip'});
+    tr.push({x,y:y(2),line:{color:'#00d1ff',width:3},name:'Median'});
+    tr.push({x:[x[0],x.at(-1)],y:[r.inv,r.inv],mode:'lines',line:{dash:'dot',color:'#8f8f8f'},name:'Total invested'});
+    Plotly.react('fan',tr,LAY({title:'Percentile fan chart',xaxis:{title:'Years',gridcolor:'#2a2a2a'},yaxis:{title:'Portfolio value ($)',gridcolor:'#2a2a2a'}}),CFG);};
+  $('band').onchange=$('spag').onchange=drawFan;drawFan();
+  Plotly.newPlot('h1',[{x:Array.from(r.terminal),type:'histogram',nbinsx:80,marker:{color:'#fb8b1e'}}],LAY({title:'Terminal value distribution',showlegend:false,
+    shapes:[{type:'line',x0:h.vw,x1:h.vw,yref:'paper',y0:0,y1:1,line:{color:'#ff3b30'}},{type:'line',x0:r.inv,x1:r.inv,yref:'paper',y0:0,y1:1,line:{color:'#8f8f8f',dash:'dot'}}],
+    annotations:[{x:h.vw,yref:'paper',y:1,text:`VaR level`,showarrow:false,font:{color:'#ff3b30'}}]}),CFG);
+  Plotly.newPlot('h2',[{x:Array.from(r.maxdd,x=>x*100),type:'histogram',nbinsx:60,marker:{color:'#00d1ff'}}],LAY({title:'Maximum drawdown distribution (%)',showlegend:false}),CFG);}
+
+/* ═══════════════ Sensitivity tab ═══════════════ */
+$('srun').onclick=async()=>{
+  if(!D)return alert('Add a stock first.');let cfg;try{cfg=buildCfg();}catch(e){return alert(e.message);}
+  const seed=seedV(),k=riskV(),cl=x=>Math.max(-.95,Math.min(.95,x));$('srun').disabled=true;
+  const cases={'Expected return ±3 pts':[{mu:cfg.mu.map(m=>m-.03)},{mu:cfg.mu.map(m=>m+.03)}],'Volatility ×0.8 / ×1.2':[{volMult:cfg.volMult*.8},{volMult:cfg.volMult*1.2}],
+    'Horizon ×0.5 / ×1.5':[{years:cfg.years*.5},{years:cfg.years*1.5}],'Correlation shift ∓0.3':[{corrShift:cl(cfg.corrShift-.3)},{corrShift:cl(cfg.corrShift+.3)}]};
+  const val=h=>({'Median terminal':h.med,'CVaR':h.CVaR,'P(end below invested)':h.pBelow,'Median max drawdown':h.ddMed,'Median ann. vol':h.volMed});
+  const run=async o=>val(headline(await runSim({...cfg,...o},5000,seed),k));
+  const base=await run({}),out={},names=Object.keys(cases);
+  for(let i=0;i<names.length;i++){$('srun').textContent=`Running ${i+1}/${names.length}…`;out[names[i]]=[await run(cases[names[i]][0]),await run(cases[names[i]][1])];}
+  SENS={base,out};$('srun').disabled=false;$('srun').textContent='Run sensitivity (5,000 paths, same seed)';drawTornado();};
+let SENS=null;$('smetric').onchange=()=>SENS&&drawTornado();
+function drawTornado(){const m=$('smetric').value,b=SENS.base[m],rows=Object.entries(SENS.out).sort((a,c)=>Math.abs(a[1][1][m]-a[1][0][m])-Math.abs(c[1][1][m]-c[1][0][m]));
+  const pct=/^P\(|drawdown|vol/.test(m);
+  Plotly.newPlot('tornado',[0,1].map(i=>({type:'bar',orientation:'h',y:rows.map(r=>r[0]),x:rows.map(r=>r[1][i][m]-b),base:b,name:i?'High case':'Low case',marker:{color:i?'#ff3b30':'#00e676'}})),
+    LAY({title:`Tornado — ${m} (base ${pct?pc(b):$$(b)})`,barmode:'overlay',height:400,margin:{l:170,r:20,t:40,b:45}}),CFG);}
+
+/* ═══════════════ Calibration tab ═══════════════ */
+$('crun').onclick=async()=>{
+  if(!D)return alert('Add a stock first.');let cfg;try{cfg=buildCfg();}catch(e){return alert(e.message);}
+  const win=g('cwin'),wd=Math.round(win*252),N=D.dates.length;if(wd>=N-20)return alert('Window too long for the available history.');
+  const port=[];for(let i=1;i<N;i++){let r=0;for(let a=0;a<cfg.w.length;a++)r+=cfg.w[a]*(D.P[a][i]/D.P[a][i-1]-1);port.push(r);}
+  const cum=[1];port.forEach(r=>cum.push(cum.at(-1)*(1+r)));
+  const hist=[];for(let i=wd;i<cum.length;i++)hist.push(cum[i]/cum[i-wd]-1);
+  $('crun').disabled=true;
+  const sim=await runSim({...cfg,years:win,init:1,contrib:0,fee:0,slip:0,taxDrag:0,cgTax:0,real:false,shock:0},5000,seedV());$('crun').disabled=false;
+  const sr=Array.from(sim.terminal,x=>x-1),hs=sorted(hist),ss=sorted(sr),qs=[.05,.25,.5,.75,.95];
+  const fr=(a,f)=>a.filter(f).length/a.length;
+  $('calib').innerHTML=`<div class="card"><div id="cplot" style="height:360px"></div></div><div class="card"><table><tr><th>Percentile</th>${qs.map(q=>`<th>${q*100}%</th>`).join('')}</tr>
+   <tr><td>Simulated</td>${qs.map(q=>`<td>${pc(qt(ss,q))}</td>`).join('')}</tr><tr><td>Historical windows</td>${qs.map(q=>`<td>${pc(qt(hs,q))}</td>`).join('')}</tr></table>
+   <p class="note">Historical windows below the simulated 5th percentile: <b>${pc(fr(hist,x=>x<qt(ss,.05)))}</b> (≈5% if calibrated) · above the 95th: <b>${pc(fr(hist,x=>x>qt(ss,.95)))}</b> (≈5%). Large gaps mean your drift / volatility / distribution assumptions differ materially from history. Overlapping windows are highly autocorrelated, so treat this as a sanity check, not a test.</p></div>`;
+  Plotly.newPlot('cplot',[{x:sr.map(x=>x*100),type:'histogram',histnorm:'probability density',name:'Simulated',opacity:.6,nbinsx:70,marker:{color:'#fb8b1e'}},
+    {x:hist.map(x=>x*100),type:'histogram',histnorm:'probability density',name:'Historical rolling',opacity:.6,nbinsx:70,marker:{color:'#00d1ff'}}],
+    LAY({barmode:'overlay',title:`${win}-year returns (%) — simulated vs historical`}),CFG);};
+
+setInterval(()=>$('clock').textContent=new Date().toLocaleString('en-GB',{hour12:false}).toUpperCase(),1000);
+(async()=>{try{const t=await (await fetch('/api/tape')).json();if(t.length){const s=t.map(x=>`<span class="tk"><b>${x.symbol}</b> ${x.last.toLocaleString(undefined,{maximumFractionDigits:2})} <span class="${x.chg>=0?'up':'dn'}">${x.chg>=0?'▲':'▼'} ${(Math.abs(x.chg)*100).toFixed(2)}%</span></span>`).join('');$('tapein').innerHTML=s+s;}else $('tapein').textContent='';}catch(e){$('tapein').textContent='';}})();
+tickers=['AAPL'];load();
+</script>
+</body>
+</html>
