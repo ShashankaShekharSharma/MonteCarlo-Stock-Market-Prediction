@@ -1,4 +1,4 @@
-# PortfolioIQ — Monte Carlo Stock Simulator (Bloomberg-style terminal)
+# PortfolioIQ — Monte Carlo Stock Simulator 
 
 Python backend (Flask + yfinance) → Yahoo Finance search / prices / dividends.
 Frontend (static/index.html) → terminal UI; simulation engine runs in a browser Web Worker.
